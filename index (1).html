@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Controle Portuario</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+        body { background-color: #0f172a; color: #f8fafc; padding: 12px; max-width: 800px; margin: 0 auto; }
+        h1 { font-size: 1.2rem; margin-bottom: 12px; text-align: center; color: #3b82f6; }
+        .card { background-color: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+        .card-title { font-size: 1rem; font-weight: bold; margin-bottom: 10px; color: #60a5fa; }
+        .form-group { margin-bottom: 10px; }
+        label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 4px; }
+        input, select { width: 100%; padding: 8px; background-color: #0f172a; border: 1px solid #334155; border-radius: 4px; color: white; font-size: 0.9rem; }
+        button { width: 100%; padding: 10px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; margin-top: 6px; }
+        .btn-green { background-color: #22c55e; color: #000; }
+        .btn-blue { background-color: #3b82f6; color: #fff; }
+        .btn-yellow { background-color: #eab308; color: #000; }
+        .btn-red { background-color: #ef4444; color: #fff; }
+        .btn-pdf { background-color: #8b5cf6; color: #fff; margin-bottom: 16px; font-size: 1rem; }
+        .kpi-container { display: flex; gap: 8px; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; }
+        .kpi-box { background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px; flex: 1; min-width: 90px; text-align: center; }
+        .kpi-num { font-size: 1.1rem; font-weight: bold; margin-top: 4px; }
+        .op-card { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px; margin-bottom: 8px; }
+        .status-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+        .st-operando { background: rgba(34, 197, 94, 0.2); color: #22c55e; border: 1px solid #22c55e; }
+        .st-parada { background: rgba(234, 179, 8, 0.2); color: #eab308; border: 1px solid #eab308; }
+        .st-encerrada { background: rgba(148, 163, 184, 0.2); color: #94a3b8; border: 1px solid #94a3b8; }
+        .porao-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; margin-top: 8px; }
+        .porao-box { background: #0f172a; border: 1px solid #334155; border-radius: 4px; padding: 6px; text-align: center; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+    <h1>🚢 MEU CONTROLE PORTUÁRIO</h1>
+
+    <button class="btn-pdf" onclick="imprimirRelatorio()">📄 Gerar e Imprimir Relatório (PDF)</button>
+
+    <div class="card">
+        <div class="card-title">1. Cadastrar Navio</div>
+        <div class="form-group">
+            <label>Nome do Navio</label>
+            <input type="text" id="navioNome" placeholder="Ex: RYAN BAY">
+        </div>
+        <div class="form-group">
+            <label>Berço</label>
+            <input type="text" id="navioBerco" placeholder="Ex: 3">
+        </div>
+        <div class="form-group">
+            <label>Total de Porões</label>
+            <input type="number" id="navioPoroes" value="5" min="1" max="20">
+        </div>
+        <button class="btn-green" onclick="cadastrarNavio()">Cadastrar Navio</button>
+    </div>
+
+    <div class="card">
+        <div class="card-title">2. Cadastrar Minha Máquina</div>
+        <div class="form-group">
+            <label>Nome da Máquina</label>
+            <input type="text" id="maqNome" placeholder="Ex: JCB 343">
+        </div>
+        <div class="form-group">
+            <label>Consumo Estimado (L/h)</label>
+            <input type="number" id="maqTaxa" value="10">
+        </div>
+        <button class="btn-green" onclick="cadastrarMaquina()">Salvar Máquina</button>
+    </div>
+
+    <div class="card">
+        <div class="card-title">3. Iniciar Operação</div>
+        <div class="form-group">
+            <label>Máquina</label>
+            <select id="selMaquina"></select>
+        </div>
+        <div class="form-group">
+            <label>Navio</label>
+            <select id="selNavio" onchange="carregarPoroes()"></select>
+        </div>
+        <div class="form-group">
+            <label>Porão</label>
+            <select id="selPorao"></select>
+        </div>
+        <div class="form-group">
+            <label>Operador</label>
+            <input type="text" id="opNome" placeholder="Ex: João">
+        </div>
+        <button class="btn-blue" onclick="iniciarOperacao()">Entrada da Máquina (Iniciar)</button>
+    </div>
+
+    <div class="kpi-container">
+        <div class="kpi-box">
+            <label style="font-size:0.75rem; color:#94a3b8;">Operando</label>
+            <div class="kpi-num" id="kpiOperando" style="color:#22c55e;">0</div>
+        </div>
+        <div class="kpi-box">
+            <label style="font-size:0.75rem; color:#94a3b8;">Paradas</label>
+            <div class="kpi-num" id="kpiParadas" style="color:#eab308;">0</div>
+        </div>
+        <div class="kpi-box">
+            <label style="font-size:0.75rem; color:#94a3b8;">Diesel Est.</label>
+            <div class="kpi-num" id="kpiDiesel">0 L</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">⚙️ Máquinas em Operação</div>
+        <div id="listaOperacoes">Nenhuma operação rodando.</div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">📜 Histórico de Encerradas (Turno)</div>
+        <div id="listaEncerradas">Nenhuma operação encerrada.</div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">📦 Meus Navios e Porões</div>
+        <div id="listaNavios">Nenhum navio cadastrado.</div>
+    </div>
+
+    <script>
+        var navios = [];
+        var maquinas = [];
+        var operacoes = [];
+        var historicoEncerradas = [];
+
+        function cadastrarNavio() {
+            var nome = document.getElementById("navioNome").value.trim().toUpperCase();
+            var berco = document.getElementById("navioBerco").value.trim();
+            var poroes = parseInt(document.getElementById("navioPoroes").value);
+
+            if (!nome || !berco || !poroes) {
+                alert("Preencha todos os campos do navio!");
+                return;
+            }
+
+            navios.push({ id: Date.now(), nome: nome, berco: berco, poroes: poroes });
+            document.getElementById("navioNome").value = "";
+            document.getElementById("navioBerco").value = "";
+            atualizarSelects();
+            renderizar();
+        }
+
+        function cadastrarMaquina() {
+            var nome = document.getElementById("maqNome").value.trim().toUpperCase();
+            var taxa = parseFloat(document.getElementById("maqTaxa").value);
+
+            if (!nome || isNaN(taxa)) {
+                alert("Preencha o nome da máquina!");
+                return;
+            }
+
+            maquinas.push({ id: Date.now(), nome: nome, taxa: taxa });
+            document.getElementById("maqNome").value = "";
+            atualizarSelects();
+            alert("Máquina salva!");
+        }
+
+        function atualizarSelects() {
+            var sMaq = document.getElementById("selMaquina");
+            sMaq.innerHTML = "";
+            if (maquinas.length === 0) {
+                sMaq.innerHTML = "<option value=''>Cadastre uma máquina primeiro</option>";
+            } else {
+                for (var i = 0; i < maquinas.length; i++) {
+                    sMaq.innerHTML += "<option value='" + maquinas[i].id + "'>" + maquinas[i].nome + "</option>";
+                }
+            }
+
+            var sNav = document.getElementById("selNavio");
+            sNav.innerHTML = "";
+            if (navios.length === 0) {
+                sNav.innerHTML = "<option value=''>Cadastre um navio primeiro</option>";
+            } else {
+                for (var j = 0; j < navios.length; j++) {
+                    sNav.innerHTML += "<option value='" + navios[j].id + "'>" + navios[j].nome + "</option>";
+                }
+            }
+            carregarPoroes();
+        }
+
+        function carregarPoroes() {
+            var navId = parseInt(document.getElementById("selNavio").value);
+            var sPor = document.getElementById("selPorao");
+            sPor.innerHTML = "";
+
+            var nav = null;
+            for (var i = 0; i < navios.length; i++) {
+                if (navios[i].id === navId) { nav = navios[i]; break; }
+            }
+
+            if (nav) {
+                for (var p = 1; p <= nav.poroes; p++) {
+                    sPor.innerHTML += "<option value='" + p + "'>Porão " + p + "</option>";
+                }
+            } else {
+                sPor.innerHTML = "<option value=''>Nenhum porão</option>";
+            }
+        }
+
+        function iniciarOperacao() {
+            var maqId = parseInt(document.getElementById("selMaquina").value);
+            var navId = parseInt(document.getElementById("selNavio").value);
+            var porao = parseInt(document.getElementById("selPorao").value);
+            var op = document.getElementById("opNome").value.trim();
+
+            if (!maqId || !navId || !porao || !op) {
+                alert("Preencha todos os campos!");
+                return;
+            }
+
+            var maq = null, nav = null;
+            for (var i = 0; i < maquinas.length; i++) { if (maquinas[i].id === maqId) maq = maquinas[i]; }
+            for (var j = 0; j < navios.length; j++) { if (navios[j].id === navId) nav = navios[j]; }
+
+            var agora = new Date();
+            var dataEntrada = agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR');
+
+            operacoes.push({
+                id: Date.now(),
+                maqNome: maq.nome,
+                taxa: maq.taxa,
+                navId: nav.id,
+                navNome: nav.nome,
+                berco: nav.berco,
+                porao: porao,
+                operador: op,
+                status: "OPERANDO",
+                segundos: 0,
+                entrada: dataEntrada,
+                saida: "Em operação"
+            });
+
+            document.getElementById("opNome").value = "";
+            renderizar();
+        }
+
+        function alternarStatus(id) {
+            for (var i = 0; i < operacoes.length; i++) {
+                if (operacoes[i].id === id) {
+                    operacoes[i].status = (operacoes[i].status === "OPERANDO") ? "PARADA" : "OPERANDO";
+                    break;
+                }
+            }
+            renderizar();
+        }
+
+        function encerrarOp(id) {
+            var agora = new Date();
+            var dataSaida = agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR');
+
+            var novas = [];
+            for (var i = 0; i < operacoes.length; i++) {
+                if (operacoes[i].id === id) {
+                    var item = operacoes[i];
+                    item.status = "ENCERRADA";
+                    item.saida = dataSaida;
+                    historicoEncerradas.push(item);
+                } else {
+                    novas.push(operacoes[i]);
+                }
+            }
+            operacoes = novas;
+            renderizar();
+        }
+
+        function formatarTempo(s) {
+            var h = Math.floor(s / 3600);
+            var m = Math.floor((s % 3600) / 60);
+            var seg = s % 60;
+            return (h < 10 ? "0" + h : h) + ":" + (m < 10 ? "0" + m : m) + ":" + (seg < 10 ? "0" + seg : seg);
+        }
+
+        function renderizar() {
+            var container = document.getElementById("listaOperacoes");
+            container.innerHTML = "";
+
+            var countOp = 0, countPar = 0, totalDiesel = 0;
+
+            if (operacoes.length === 0) {
+                container.innerHTML = "Nenhuma operação rodando.";
+            } else {
+                for (var i = 0; i < operacoes.length; i++) {
+                    var o = operacoes[i];
+                    if (o.status === "OPERANDO") countOp++; else countPar++;
+                    var diesel = (o.segundos / 3600) * o.taxa;
+                    totalDiesel += diesel;
+
+                    var stClass = (o.status === "OPERANDO") ? "st-operando" : "st-parada";
+                    var btnText = (o.status === "OPERANDO") ? "PAUSAR" : "RETOMAR";
+                    var btnClass = (o.status === "OPERANDO") ? "btn-yellow" : "btn-green";
+
+                    var html = "<div class='op-card'>" +
+                        "<div><strong>" + o.maqNome + "</strong> <span class='status-badge " + stClass + "'>" + o.status + "</span></div>" +
+                        "<div style='font-size:0.85rem; color:#94a3b8; margin-top:4px;'>" +
+                        "Navio: " + o.navNome + " (Berço " + o.berco + ") | Porão " + o.porao + "<br>" +
+                        "Operador: " + o.operador + "<br>" +
+                        "📥 Entrada: " + o.entrada + "<br>" +
+                        "Tempo: " + formatarTempo(o.segundos) + " | Diesel: " + diesel.toFixed(1) + " L" +
+                        "</div>" +
+                        "<div style='display:flex; gap:6px; margin-top:6px;'>" +
+                        "<button class='" + btnClass + "' onclick='alternarStatus(" + o.id + ")'>" + btnText + "</button>" +
+                        "<button class='btn-red' onclick='encerrarOp(" + o.id + ")'>Saída / Encerrar</button>" +
+                        "</div>" +
+                        "</div>";
+                    container.innerHTML += html;
+                }
+            }
+
+            document.getElementById("kpiOperando").innerText = countOp;
+            document.getElementById("kpiParadas").innerText = countPar;
+            document.getElementById("kpiDiesel").innerText = totalDiesel.toFixed(1) + " L";
+
+            // Encerradas
+            var eContainer = document.getElementById("listaEncerradas");
+            eContainer.innerHTML = "";
+            if (historicoEncerradas.length === 0) {
+                eContainer.innerHTML = "Nenhuma operação encerrada.";
+            } else {
+                for (var e = 0; e < historicoEncerradas.length; e++) {
+                    var h = historicoEncerradas[e];
+                    var dieselH = (h.segundos / 3600) * h.taxa;
+                    eContainer.innerHTML += "<div class='op-card'>" +
+                        "<div><strong>" + h.maqNome + "</strong> <span class='status-badge st-encerrada'>ENCERRADA</span></div>" +
+                        "<div style='font-size:0.85rem; color:#94a3b8; margin-top:4px;'>" +
+                        "Navio: " + h.navNome + " (Berço " + h.berco + ") | Porão " + h.porao + "<br>" +
+                        "Operador: " + h.operador + "<br>" +
+                        "📥 Entrada: " + h.entrada + "<br>" +
+                        "📤 Saída: " + h.saida + "<br>" +
+                        "Total Trabalhado: " + formatarTempo(h.segundos) + " | Diesel Est.: " + dieselH.toFixed(1) + " L" +
+                        "</div>" +
+                        "</div>";
+                }
+            }
+
+            // Render Navios
+            var nContainer = document.getElementById("listaNavios");
+            nContainer.innerHTML = "";
+            if (navios.length === 0) {
+                nContainer.innerHTML = "Nenhum navio cadastrado.";
+            } else {
+                for (var n = 0; n < navios.length; n++) {
+                    var nav = navios[n];
+                    var pBoxes = "";
+                    for (var p = 1; p <= nav.poroes; p++) {
+                        var opPorao = null;
+                        for (var k = 0; k < operacoes.length; k++) {
+                            if (operacoes[k].navId === nav.id && operacoes[k].porao === p) {
+                                opPorao = operacoes[k];
+                                break;
+                            }
+                        }
+                        var pTxt = "Porão " + p + "<br><span style='color:#64748b;'>LIVRE</span>";
+                        if (opPorao) {
+                            var color = (opPorao.status === "OPERANDO") ? "#22c55e" : "#eab308";
+                            pTxt = "Porão " + p + "<br><strong style='color:" + color + ";'>" + opPorao.maqNome + "</strong>";
+                        }
+                        pBoxes += "<div class='porao-box'>" + pTxt + "</div>";
+                    }
+
+                    nContainer.innerHTML += "<div>" +
+                        "<strong>" + nav.nome + " (Berço " + nav.berco + ")</strong>" +
+                        "<div class='porao-grid'>" + pBoxes + "</div>" +
+                        "</div><br>";
+                }
+            }
+        }
+
+        function imprimirRelatorio() {
+            window.print();
+        }
+
+        setInterval(function() {
+            for (var i = 0; i < operacoes.length; i++) {
+                if (operacoes[i].status === "OPERANDO") {
+                    operacoes[i].segundos++;
+                }
+            }
+            renderizar();
+        }, 1000);
+
+        atualizarSelects();
+        renderizar();
+    </script>
+</body>
+</html>
